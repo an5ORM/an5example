@@ -406,6 +406,40 @@ async fn main() {
     let top_orders = alice_with_top_order[0].orders.as_ref().expect("included orders");
     assert_eq!(top_orders.len(), 1);
     assert_eq!(top_orders[0].total, Some(250));
+    assert!(alice_with_top_order[0].count.is_none());
+
+    let unique_alice = users
+        .find_unique(&UserFindUniqueArgs {
+            where_: Some(UserWhereInput {
+                id: Some(StringFilter {
+                    equals: alice.id.clone(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
+            include: Some(json!({
+                "orders": true,
+                "_count": { "select": { "orders": { "where": { "status": "paid" } } } }
+            })),
+            ..Default::default()
+        })
+        .await
+        .expect("find_unique with include and _count")
+        .expect("alice exists");
+    assert_eq!(
+        unique_alice.orders.as_ref().map(Vec::len),
+        Some(2),
+        "find_unique should hydrate alice's orders"
+    );
+    assert_eq!(
+        unique_alice
+            .count
+            .as_ref()
+            .and_then(|counts| counts.get("orders"))
+            .copied(),
+        Some(1),
+        "find_unique should hydrate filtered _count.orders"
+    );
 
     let order_agg = orders
         .aggregate(&OrderAggregateArgs {
@@ -502,6 +536,7 @@ async fn main() {
                 }),
                 ..Default::default()
             }),
+            ..Default::default()
         })
         .await
         .expect("delete users");
