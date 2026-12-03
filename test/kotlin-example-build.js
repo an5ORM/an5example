@@ -86,10 +86,33 @@ function javac() {
   }
 }
 
+function gradle() {
+  for (const candidate of [
+    process.env.GRADLE_HOME && path.join(process.env.GRADLE_HOME, 'bin', 'gradle'),
+    'gradle',
+  ].filter(Boolean)) {
+    try {
+      execFileSync(candidate, ['-version'], { stdio: 'ignore' });
+      return candidate;
+    } catch {
+      // try the next candidate
+    }
+  }
+  return null;
+}
+
+function isGradleResolutionFailure(error) {
+  const output = `${error.message || ''}${error.stdout || ''}${error.stderr || ''}`;
+  return /No cached version|Could not resolve|Could not download|Could not find|Connection (refused|reset|timed out)|UnknownHost|timed? ?out/i.test(
+    output
+  );
+}
+
 const compiler = kotlinc();
+const gradleTool = compiler ? null : gradle();
 const javaCompiler = javac();
-if (!compiler || !javaCompiler) {
-  console.log('kotlin-example-build: no Kotlin compiler or JDK installed, skipping');
+if ((!compiler && !gradleTool) || !javaCompiler) {
+  console.log('kotlin-example-build: no Kotlin compiler, Gradle, or JDK installed, skipping');
   process.exit(0);
 }
 if (!fs.existsSync(path.join(generatedKotlin, 'An5Db.kt'))) {
@@ -103,6 +126,95 @@ if (sources(exampleSources, '.kt').length === 0) {
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'an5-kotlin-example-'));
 try {
+  if (!compiler && gradleTool) {
+    const adapterClasses = path.join(work, 'adapter-classes');
+    fs.mkdirSync(adapterClasses, { recursive: true });
+    const adapterList = path.join(work, 'adapter-java.txt');
+    const adapterJava = sources(path.join(adapters, 'java', 'src', 'main', 'java'), '.java');
+    fs.writeFileSync(adapterList, adapterJava.join('\n'), 'utf8');
+    execFileSync(javaCompiler, ['-d', adapterClasses, `@${adapterList}`], { stdio: 'inherit' });
+
+    const projectDir = path.join(work, 'kotlin-gradle');
+    fs.mkdirSync(projectDir, { recursive: true });
+    fs.writeFileSync(path.join(projectDir, 'settings.gradle.kts'), 'rootProject.name = "an5-example-kotlin"\n', 'utf8');
+    const kotlinAdapterSrc = path.join(adapters, 'kotlin', 'src', 'main', 'kotlin');
+    fs.writeFileSync(
+      path.join(projectDir, 'build.gradle.kts'),
+      `plugins {
+    kotlin("jvm") version "2.0.21"
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(files(${JSON.stringify(adapterClasses)}))
+    implementation(kotlin("stdlib"))
+    runtimeOnly("org.xerial:sqlite-jdbc:3.46.1.3")
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
+    }
+}
+
+sourceSets {
+    named("main") {
+        kotlin.srcDir(${JSON.stringify(kotlinAdapterSrc)})
+        kotlin.srcDir(${JSON.stringify(generatedKotlin)})
+        kotlin.srcDir(${JSON.stringify(exampleSources)})
+    }
+}
+
+tasks.register<JavaExec>("runExample") {
+    group = "verification"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("an5.example.CrudExampleKt")
+}
+`,
+      'utf8'
+    );
+
+    const runGradle = (extraArgs) =>
+      execFileSync(gradleTool, [...extraArgs, '--no-daemon', '-p', projectDir, 'runExample'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+
+    console.log('run the Kotlin CRUD example against SQLite (via Gradle)');
+    try {
+      const out = runGradle(['--offline']);
+      if (out) process.stdout.write(out);
+    } catch (offlineError) {
+      if (!isGradleResolutionFailure(offlineError)) {
+        if (offlineError.stdout) process.stdout.write(offlineError.stdout);
+        if (offlineError.stderr) process.stderr.write(offlineError.stderr);
+        throw offlineError;
+      }
+      try {
+        const out = runGradle([]);
+        if (out) process.stdout.write(out);
+      } catch (onlineError) {
+        if (isGradleResolutionFailure(onlineError)) {
+          console.log('kotlin-example-build: Gradle could not resolve Kotlin/SQLite dependencies, skipping');
+          process.exit(0);
+        }
+        if (onlineError.stdout) process.stdout.write(onlineError.stdout);
+        if (onlineError.stderr) process.stderr.write(onlineError.stderr);
+        throw onlineError;
+      }
+    }
+    console.log('an5example Kotlin CRUD example passed');
+    process.exit(0);
+  }
+
   const javaClasses = path.join(work, 'classes');
   fs.mkdirSync(javaClasses, { recursive: true });
 
