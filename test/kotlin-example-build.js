@@ -141,7 +141,7 @@ try {
     fs.writeFileSync(
       path.join(projectDir, 'build.gradle.kts'),
       `plugins {
-    kotlin("jvm") version "2.0.21"
+    kotlin("jvm") version "2.4.0"
 }
 
 repositories {
