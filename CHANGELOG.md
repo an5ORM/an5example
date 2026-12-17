@@ -16,6 +16,7 @@
   1.2.0 added.
 
 ### Changed
+- Regenerate `generated/rust/src/filters.rs` with `Dialect::Mysql` detection and backtick identifier quoting from `@an5/orm`.
 - Regenerate `generated/rust` with `vector_search`, so the example's Rust client matches the
   an5Orm generator. `npm run test:rust` builds the regenerated crate and runs the example
   against SQLite, which is what proves the new method compiles.
