@@ -36,6 +36,14 @@ public final class ViewClient<T> {
     return map(view.findMany(query));
   }
 
+  public List<T> findMany(Map<String, Object> where) throws SQLException {
+    return findMany(new An5Query().where(where));
+  }
+
+  public T findFirst() throws SQLException {
+    return findFirst(new An5Query());
+  }
+
   public T findFirst(An5Query query) throws SQLException {
     return one(view.findFirst(query));
   }
@@ -50,6 +58,10 @@ public final class ViewClient<T> {
 
   public T findUnique(Map<String, Object> where) throws SQLException {
     return one(view.findUnique(where));
+  }
+
+  public long count() throws SQLException {
+    return view.count();
   }
 
   public long count(Map<String, Object> where) throws SQLException {
