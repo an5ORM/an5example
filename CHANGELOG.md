@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **Regenerated `.NET` example client `An5Provider.Detect()` SQL Server `Data Source=...` parity (`generated/dotnet/An5DbContext.cs`)** — regenerated the `.NET` client with `IsSqliteDataSource()` so SQL Server `Data Source=<host>;Initial Catalog=...` strings resolve to `An5Dialect.Mssql`.
 - **Live CRUD harness `mysql2://` dialect detection (`test/crud.live.test.js`)** — recognized `mysql2://` alongside `mysql://` and `mariadb://` in `detectDialect()`.
 
 ### Added
