@@ -23,7 +23,7 @@ const { DDL, TABLE_NAMES } = require('../scripts/ddl.cjs');
 function detectDialect(connStr) {
   const cs = connStr.trim().toLowerCase();
   if (cs.startsWith('postgres://') || cs.startsWith('postgresql://')) return 'postgres';
-  if (cs.startsWith('mysql://') || cs.startsWith('mariadb://')) return 'mysql';
+  if (cs.startsWith('mysql://') || cs.startsWith('mysql2://') || cs.startsWith('mariadb://')) return 'mysql';
   if (cs.startsWith('sqlite://') || cs.endsWith('.db') || cs.endsWith('.sqlite') || cs.endsWith('.sqlite3') || cs === ':memory:') return 'sqlite';
   return 'mssql';
 }

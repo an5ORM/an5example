@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Live CRUD harness `mysql2://` dialect detection (`test/crud.live.test.js`)** — recognized `mysql2://` alongside `mysql://` and `mariadb://` in `detectDialect()`.
+
 ### Added
 - The example schema declares a real `VECTOR(3)` column and every example's DDL carries it.
   The .NET example uses SQL Server's own `VECTOR` type and ranks it with `VECTOR_DISTANCE`.
