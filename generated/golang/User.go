@@ -7,7 +7,7 @@ import (
 
 // User - Represents a registered user in the database.
 type User struct {
-	Id string `json:"id" db:"id"`
+	Id string `json:"id" db:"id" pk:"true"`
 	Email string `json:"email" db:"email"`
 	Name *string `json:"name,omitempty" db:"name"`
 	IsActive bool `json:"isActive" db:"is_active"`

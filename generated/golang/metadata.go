@@ -33,6 +33,18 @@ var ModelPrimaryKeys = map[string]string{
 	"users": "id",
 }
 
+// ModelPrimaryKeyIsString reports whether a model's primary key column uses a string SQL type.
+var ModelPrimaryKeyIsString = map[string]bool{
+	"Order": true,
+	"order": true,
+	"Orders": true,
+	"orders": true,
+	"User": true,
+	"user": true,
+	"Users": true,
+	"users": true,
+}
+
 // ModelFields tracks scalar field names and snake_case column names per model.
 var ModelFields = map[string]map[string]bool{
 	"Order": {"id": true, "userId": true, "user_id": true, "total": true, "status": true, "createdAt": true, "created_at": true},

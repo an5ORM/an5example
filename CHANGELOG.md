@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **Regenerated Go example client DB-generated PK `Create()` & keyed `Upsert()` parity (`generated/golang/`)** — regenerated the Go example client (`Order.go`, `User.go`, `client.go`, `metadata.go`) with `pk:"true"` tags, `ModelPrimaryKeyIsString`, `DEFAULT VALUES` / `() VALUES ()` inserts, DB-generated key retrieval, and keyed `Upsert()`.
 - **Regenerated `.NET` example client `An5Provider.Detect()` SQL Server `Data Source=...` parity (`generated/dotnet/An5DbContext.cs`)** — regenerated the `.NET` client with `IsSqliteDataSource()` so SQL Server `Data Source=<host>;Initial Catalog=...` strings resolve to `An5Dialect.Mssql`.
 - **Live CRUD harness `mysql2://` dialect detection (`test/crud.live.test.js`)** — recognized `mysql2://` alongside `mysql://` and `mariadb://` in `detectDialect()`.
 
