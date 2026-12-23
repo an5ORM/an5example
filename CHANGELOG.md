@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **Regenerated Go, Rust, and Swift example clients connection dialect & SQLite DSN parity (`generated/golang/client.go`, `generated/rust/src/filters.rs`, `generated/swift/Sources/An5Client/An5Db.swift`)** — regenerated the Go, Rust, and Swift example clients with aligned ADO/URI dialect detection (`Data Source=:memory:` / `.sqlite` / `.db`, MySQL/PostgreSQL ADO keywords, `sqlserver://` scheme precedence) and SQLite DSN/path normalization.
 - **Regenerated `.NET` example client DB-generated PK `Create()` & keyed `Upsert()` parity (`generated/dotnet/An5DbContext.cs`)** — regenerated `generated/dotnet/An5DbContext.cs` with `ModelPrimaryKeys`, `ModelPrimaryKeyIsString`, `IsUnsetNonStringId()`, `ExecuteInsert()`, `DEFAULT VALUES` / `() VALUES ()` inserts, DB-generated key retrieval, and `[Key]`-aware `Upsert()`.
 - **Regenerated Go example client DB-generated PK `Create()` & keyed `Upsert()` parity (`generated/golang/`)** — regenerated the Go example client (`Order.go`, `User.go`, `client.go`, `metadata.go`) with `pk:"true"` tags, `ModelPrimaryKeyIsString`, `DEFAULT VALUES` / `() VALUES ()` inserts, DB-generated key retrieval, and keyed `Upsert()`.
 - **Regenerated `.NET` example client `An5Provider.Detect()` SQL Server `Data Source=...` parity (`generated/dotnet/An5DbContext.cs`)** — regenerated the `.NET` client with `IsSqliteDataSource()` so SQL Server `Data Source=<host>;Initial Catalog=...` strings resolve to `An5Dialect.Mssql`.
