@@ -333,6 +333,7 @@ async fn main() {
             where_: None,
             vector_field: "embedding".to_string(),
             distance_metric: "cosine".to_string(),
+            ..Default::default()
         })
         .await
         .expect("vector search");

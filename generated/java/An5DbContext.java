@@ -1,12 +1,14 @@
 // This file is auto-generated. Do not edit directly.
 package an5.client;
 
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
 import an5.adapters.An5Adapter;
+import an5.adapters.vector.VectorStoreProvider;
 
 /**
  * The AN5 entry point: one typed client per model, over one connection.
@@ -45,9 +47,45 @@ public class An5DbContext implements AutoCloseable {
         adapter.table("User"), User::fromRow, User::toValues);
   }
 
+  /** Opens a vector-only context backed by a pre-configured {@link VectorStoreProvider}. */
+  public An5DbContext(VectorStoreProvider vectorStore, String connectionString) {
+    this(new An5Adapter(vectorStore, connectionString));
+  }
+
+  /** Opens a vector-only context from an external vector DB connection string. */
+  public static An5DbContext createVector(String connectionString) {
+    return new An5DbContext(An5Adapter.createVector(connectionString));
+  }
+
   /** The underlying adapter, for raw SQL and for tables outside this schema. */
   public An5Adapter adapter() {
     return adapter;
+  }
+
+  /** Returns the attached external vector store provider, if any. */
+  public VectorStoreProvider vectorStore() {
+    return adapter.vectorStore();
+  }
+
+  /** Attaches or replaces the external vector store provider for sidecar search and indexing. */
+  public void setVectorStore(VectorStoreProvider store) {
+    adapter.setVectorStore(store);
+  }
+
+  /** Attaches or replaces the external vector store provider and returns this context. */
+  public An5DbContext withVectorStore(VectorStoreProvider store) {
+    adapter.setVectorStore(store);
+    return this;
+  }
+
+  /** True when configured with an external vector store and no relational SQL engine. */
+  public boolean isVectorStoreOnly() {
+    return adapter.isVectorStoreOnly();
+  }
+
+  /** Checks health of the attached external vector store. */
+  public Map<String, Object> vectorHealth() {
+    return adapter.vectorHealth();
   }
 
   /** The dialect the connection string points at. */

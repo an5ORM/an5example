@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Regenerated TypeScript, Python, Rust, Java, Kotlin, and Swift example clients with external `VectorStore` & NBase BM25/hybrid parity (`generated/`, `examples/rust/src/main.rs`)** — regenerated all example clients from `@an5/orm` to expose external `VectorStore` helpers (`vectorHealth`/`$vectorHealth`/`vector_health`, `setVectorStore`/`withVectorStore`/`from_vector_store`/`connect_vector`), `indexVectors`/`index_vectors_with_text`, and NBase BM25/hybrid `vectorSearch` parameters (`text`, `alpha`, `rrfK`, `rerank`, `includeText`, `textField`), and updated `examples/rust/src/main.rs` to pass `..Default::default()` on `UserVectorSearchArgs`.
+
 ### Fixed
 - **Regenerated Rust, Java, Kotlin, and Swift example clients (`generated/rust/src/client.rs`, `generated/java/ModelClient.java`, `generated/kotlin/An5Db.kt`, `generated/swift/Sources/An5Client/An5Db.swift`)** — regenerated Rust `client.rs` with `TableClient::delete(&DeleteArgs)` (`Result<Option<Model>>`, empty-`where_` rejection, `include`/`select` projections), `create_with_projections()`, `upsert_with_projections()`, and `create_many_skip_duplicates()`, plus Java/Kotlin/Swift `delete()`/`upsert()` projection overloads.
 - **Regenerated Go, Rust, and Swift example clients connection dialect & SQLite DSN parity (`generated/golang/client.go`, `generated/rust/src/filters.rs`, `generated/swift/Sources/An5Client/An5Db.swift`)** — regenerated the Go, Rust, and Swift example clients with aligned ADO/URI dialect detection (`Data Source=:memory:` / `.sqlite` / `.db`, MySQL/PostgreSQL ADO keywords, `sqlserver://` scheme precedence) and SQLite DSN/path normalization.

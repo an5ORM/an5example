@@ -1,6 +1,7 @@
 // This file is auto-generated. Do not edit directly.
 package an5.client;
 
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -171,11 +172,79 @@ public final class ModelClient<T> {
     return table.groupBy(group == null ? new An5GroupBy() : group.toGroupBy());
   }
 
+  /** Indexes non-null relational vector rows into the attached external vector store. */
+  public int indexVectors() throws SQLException, IOException, InterruptedException {
+    return table.indexVectors();
+  }
+
+  /** Indexes matching relational vector rows into the attached external vector store in batches. */
+  public int indexVectors(
+      String vectorField,
+      Map<String, Object> where,
+      Integer take,
+      Integer batchSize,
+      String collection,
+      String namespace)
+      throws SQLException, IOException, InterruptedException {
+    return table.indexVectors(vectorField, where, take, batchSize, collection, namespace);
+  }
+
+  /**
+   * Indexes matching relational vector rows (plus optional BM25 {@code textField}) into the
+   * attached external vector store in batches.
+   */
+  public int indexVectors(
+      String vectorField,
+      String textField,
+      Map<String, Object> where,
+      Integer take,
+      Integer batchSize,
+      String collection,
+      String namespace)
+      throws SQLException, IOException, InterruptedException {
+    return table.indexVectors(vectorField, textField, where, take, batchSize, collection, namespace);
+  }
+
   /** The rows nearest a vector. */
   public List<T> vectorSearch(
       double[] vector, Integer take, Map<String, Object> where, String vectorField, String metric)
       throws SQLException {
-    return map(table.vectorSearch(vector, take, where, vectorField, metric));
+    return vectorSearch(vector, take, where, vectorField, metric, null, null);
+  }
+
+  /** The rows nearest a vector, with optional external collection and namespace overrides. */
+  public List<T> vectorSearch(
+      double[] vector,
+      Integer take,
+      Map<String, Object> where,
+      String vectorField,
+      String metric,
+      String collection,
+      String namespace)
+      throws SQLException {
+    return map(table.vectorSearch(vector, take, where, vectorField, metric, collection, namespace));
+  }
+
+  /**
+   * Similarity, BM25 text, or hybrid search with optional NBase {@code text}, {@code alpha},
+   * {@code rrfK}, {@code rerank}, and {@code includeText} options.
+   */
+  public List<T> vectorSearch(
+      double[] vector,
+      String text,
+      Integer take,
+      Map<String, Object> where,
+      String vectorField,
+      String metric,
+      String collection,
+      String namespace,
+      Double alpha,
+      Integer rrfK,
+      Boolean rerank,
+      Boolean includeText)
+      throws SQLException {
+    return map(table.vectorSearch(
+        vector, text, take, where, vectorField, metric, collection, namespace, alpha, rrfK, rerank, includeText));
   }
 
   public List<T> vectorSearch(double[] vector, Integer take) throws SQLException {
