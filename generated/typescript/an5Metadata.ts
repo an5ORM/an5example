@@ -2,6 +2,8 @@
 
 import type { RelationDef } from "@an5/orm";
 
+export const contractVersion = "1.0.0";
+
 export const modelToTable: Record<string, string> = {
   Order: "orders",
   order: "orders",
