@@ -2092,6 +2092,11 @@ namespace An5Orm
         Task<List<VectorSearchHit>> SearchHybridAsync(List<double> vector, string text, VectorSearchRequest request, CancellationToken ct = default);
     }
 
+    public interface IVectorCollectionLister
+    {
+        Task<List<string>> ListVectorCollectionsAsync(CancellationToken ct = default);
+    }
+
     internal static class NBaseIds
     {
         private const ulong OffsetBasis = 0xCBF29CE484222325UL;
@@ -2145,7 +2150,7 @@ namespace An5Orm
         }
     }
 
-    public sealed class NBaseVectorClient : IHybridVectorStoreProvider
+    public sealed class NBaseVectorClient : IHybridVectorStoreProvider, IVectorCollectionLister
     {
         private readonly HttpClient _http;
         private readonly string _token;
@@ -2156,6 +2161,7 @@ namespace An5Orm
         public string Endpoint { get; }
         public string IdField { get; }
         public string ModelField { get; }
+        public string Collection => _collection;
 
         public NBaseVectorClient(
             string endpoint,
@@ -2312,6 +2318,26 @@ namespace An5Orm
                 return new Dictionary<string, object> { ["ok"] = false, ["provider"] = "nbase", ["status"] = "error", ["error"] = ex.Message };
             }
         }
+
+        public async Task<List<string>> ListVectorCollectionsAsync(CancellationToken ct = default)
+        {
+            var names = new List<string>();
+            using var doc = await SendJsonAsync(HttpMethod.Get, "/api/collections", null, ct).ConfigureAwait(false);
+            if (!doc.RootElement.TryGetProperty("collections", out var arr) || arr.ValueKind != JsonValueKind.Array)
+                return names;
+            foreach (var el in arr.EnumerateArray())
+            {
+                string raw = el.ValueKind == JsonValueKind.String
+                    ? el.GetString()
+                    : (el.ValueKind == JsonValueKind.Object && el.TryGetProperty("name", out var nEl) && nEl.ValueKind == JsonValueKind.String ? nEl.GetString() : null);
+                var trimmed = raw?.Trim();
+                if (!string.IsNullOrEmpty(trimmed)) names.Add(trimmed);
+            }
+            return names;
+        }
+
+        public List<string> ListVectorCollections()
+            => ListVectorCollectionsAsync().GetAwaiter().GetResult();
 
         public async Task<int> UpsertAsync(List<VectorRecord> records, string collection = null, string namespaceName = null, CancellationToken ct = default)
         {
@@ -2511,6 +2537,22 @@ namespace An5Orm
 
         public Dictionary<string, object> VectorHealth()
             => VectorHealthAsync().GetAwaiter().GetResult();
+
+        public async Task<List<string>> ListVectorCollectionsAsync(CancellationToken ct = default)
+        {
+            if (VectorStore == null) return new List<string>();
+            if (VectorStore is IVectorCollectionLister lister)
+            {
+                var names = await lister.ListVectorCollectionsAsync(ct).ConfigureAwait(false);
+                if (names != null && names.Count > 0) return names;
+            }
+            if (VectorStore is NBaseVectorClient nbaseClient && !string.IsNullOrWhiteSpace(nbaseClient.Collection))
+                return new List<string> { nbaseClient.Collection.Trim() };
+            return new List<string>();
+        }
+
+        public List<string> ListVectorCollections()
+            => ListVectorCollectionsAsync().GetAwaiter().GetResult();
 
         public An5Transaction BeginTransaction()
         {

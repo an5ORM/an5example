@@ -807,6 +807,28 @@ func (c *An5DbContext) VectorHealth(ctx context.Context) (map[string]interface{}
 	return c.VectorStore.Health(ctx)
 }
 
+// ListVectorCollections discovers collections or namespaces across the attached external vector store.
+func (c *An5DbContext) ListVectorCollections(ctx context.Context) ([]string, error) {
+	if c.VectorStore == nil {
+		return []string{}, nil
+	}
+	if lister, ok := c.VectorStore.(VectorCollectionLister); ok {
+		cols, err := lister.ListVectorCollections(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if len(cols) > 0 {
+			return cols, nil
+		}
+	}
+	if nb, ok := c.VectorStore.(*NBaseVectorClient); ok {
+		if col := strings.TrimSpace(nb.collection); col != "" {
+			return []string{col}, nil
+		}
+	}
+	return []string{}, nil
+}
+
 // ModelTypes maps model names to reflect.Type for reflection-based eager relation hydration.
 var ModelTypes = map[string]reflect.Type{
 	"Order": reflect.TypeOf(Order{}),
@@ -4507,6 +4529,11 @@ type HybridVectorStoreProvider interface {
 	SearchHybrid(ctx context.Context, vector []float64, text string, req *VectorSearchRequest) ([]VectorSearchHit, error)
 }
 
+// VectorCollectionLister is optionally implemented by stores supporting collection discovery.
+type VectorCollectionLister interface {
+	ListVectorCollections(ctx context.Context) ([]string, error)
+}
+
 // DetectVectorProvider returns the vector provider scheme for connStr, or "".
 func DetectVectorProvider(connStr string) string {
 	lower := strings.ToLower(strings.TrimSpace(connStr))
@@ -4797,6 +4824,43 @@ func (c *NBaseVectorClient) Health(ctx context.Context) (map[string]interface{},
 	res["ok"] = res["status"] == "ok"
 	res["provider"] = "nbase"
 	return res, nil
+}
+
+// ListCollections returns raw collection metadata from GET /api/collections.
+func (c *NBaseVectorClient) ListCollections(ctx context.Context) (map[string]interface{}, error) {
+	var res map[string]interface{}
+	if err := c.doJSON(ctx, "GET", "/api/collections", nil, &res); err != nil {
+		return nil, err
+	}
+	if res == nil {
+		res = map[string]interface{}{}
+	}
+	return res, nil
+}
+
+// ListVectorCollections extracts normalized collection names from NBase GET /api/collections.
+func (c *NBaseVectorClient) ListVectorCollections(ctx context.Context) ([]string, error) {
+	res, err := c.ListCollections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	arr, _ := res["collections"].([]interface{})
+	names := make([]string, 0, len(arr))
+	for _, it := range arr {
+		switch s := it.(type) {
+		case string:
+			if t := strings.TrimSpace(s); t != "" {
+				names = append(names, t)
+			}
+		case map[string]interface{}:
+			if name, ok := s["name"].(string); ok {
+				if t := strings.TrimSpace(name); t != "" {
+					names = append(names, t)
+				}
+			}
+		}
+	}
+	return names, nil
 }
 
 func (c *NBaseVectorClient) Upsert(ctx context.Context, records []VectorRecord, collection, namespace string) (int, error) {

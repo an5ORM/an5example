@@ -74,6 +74,7 @@ export class An5Client {
   $executeRaw<_T = any>(_queryParts: TemplateStringsArray | string, ..._values: any[]): Promise<any> { return Promise.resolve(0 as any); }
   $executeRawUnsafe(_query: string, ..._values: any[]): Promise<number> { return Promise.resolve(0); }
   $vectorHealth(): Promise<{ ok: boolean; provider?: string; endpoint?: string; error?: string; [key: string]: any }> { return Promise.resolve({ ok: false, error: 'No vector store configured.' }); }
+  $listVectorCollections(): Promise<string[]> { return Promise.resolve([]); }
   Order!: OrderTypes.OrderTableClient;
   order!: OrderTypes.OrderTableClient;
   Orders!: OrderTypes.OrderTableClient;

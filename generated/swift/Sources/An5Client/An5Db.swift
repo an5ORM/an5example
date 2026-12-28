@@ -338,6 +338,11 @@ public final class An5Db {
         an5.vectorHealth()
     }
 
+    /// Lists collections or namespaces reported by the attached external vector store.
+    public func listVectorCollections() throws -> [String] {
+        try an5.listVectorCollections()
+    }
+
     /// Runs a query and returns its rows keyed by column label.
     public func query(_ sql: String, _ parameters: [Any?] = []) throws -> [Row] {
         try an5.query(sql, parameters)
