@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -823,6 +824,15 @@ func (c *An5DbContext) ListVectorCollections(ctx context.Context) ([]string, err
 	}
 	if nb, ok := c.VectorStore.(*NBaseVectorClient); ok {
 		if col := strings.TrimSpace(nb.collection); col != "" {
+			return []string{col}, nil
+		}
+	}
+	if hv, ok := c.VectorStore.(*HttpVectorStoreClient); ok {
+		fallback := hv.collection
+		if hv.provider == "pinecone" {
+			fallback = hv.namespace
+		}
+		if col := strings.TrimSpace(fallback); col != "" {
 			return []string{col}, nil
 		}
 	}
@@ -4537,9 +4547,9 @@ type VectorCollectionLister interface {
 // DetectVectorProvider returns the vector provider scheme for connStr, or "".
 func DetectVectorProvider(connStr string) string {
 	lower := strings.ToLower(strings.TrimSpace(connStr))
-	for _, prefix := range []string{"nbase+https:", "nbase+http:", "nbase:"} {
-		if strings.HasPrefix(lower, prefix) {
-			return "nbase"
+	for _, p := range []string{"nbase", "qdrant", "chroma", "pinecone", "weaviate", "milvus"} {
+		if strings.HasPrefix(lower, p+":") || strings.HasPrefix(lower, p+"+http:") || strings.HasPrefix(lower, p+"+https:") {
+			return p
 		}
 	}
 	return ""
@@ -4740,8 +4750,753 @@ func CreateVectorStore(connStr string, httpClient ...HTTPDoer) (VectorStoreProvi
 	switch DetectVectorProvider(connStr) {
 	case "nbase":
 		return NewNBaseVectorStore(connStr, httpClient...)
+	case "qdrant", "chroma", "pinecone", "weaviate", "milvus":
+		return NewHttpVectorStore(connStr, httpClient...)
 	default:
 		return nil, fmt.Errorf("unsupported vector database connection string: %s", connStr)
+	}
+}
+
+// HttpVectorStoreClient is the built-in REST client for Qdrant, Chroma, Pinecone, Weaviate, and Milvus.
+type HttpVectorStoreClient struct {
+	provider   string
+	endpoint   string
+	collection string
+	namespace  string
+	tenant     string
+	database   string
+	dbName     string
+	token      string
+	idField    string
+	modelField string
+	timeout    time.Duration
+	httpClient HTTPDoer
+	chromaMu   sync.Mutex
+	chromaIDs  map[string]string
+}
+
+// NewHttpVectorStore parses a qdrant://, chroma://, pinecone://, weaviate://, or milvus:// URI into an HttpVectorStoreClient.
+func NewHttpVectorStore(connStr string, httpClient ...HTTPDoer) (*HttpVectorStoreClient, error) {
+	provider := DetectVectorProvider(connStr)
+	if provider == "" || provider == "nbase" {
+		return nil, fmt.Errorf("unsupported external vector connection string: %s", connStr)
+	}
+	raw := strings.TrimSpace(connStr)
+	colon := strings.IndexByte(raw, ':')
+	schemePart := provider
+	if colon > 0 {
+		schemePart = strings.ToLower(raw[:colon])
+	}
+	defaultScheme := "http"
+	if provider == "pinecone" {
+		defaultScheme = "https"
+	}
+	if strings.HasSuffix(schemePart, "+https") {
+		defaultScheme = "https"
+	} else if strings.HasSuffix(schemePart, "+http") {
+		defaultScheme = "http"
+	}
+	rest := raw
+	if colon >= 0 {
+		rest = raw[colon+1:]
+	}
+	rest = strings.TrimPrefix(rest, "//")
+	pathPart := rest
+	queryPart := ""
+	if qIdx := strings.IndexByte(rest, '?'); qIdx != -1 {
+		pathPart = rest[:qIdx]
+		queryPart = rest[qIdx+1:]
+	}
+	q, _ := url.ParseQuery(queryPart)
+	if strings.EqualFold(q.Get("ssl"), "true") || strings.EqualFold(q.Get("tls"), "true") || strings.EqualFold(q.Get("scheme"), "https") {
+		defaultScheme = "https"
+	}
+	trimmed := strings.TrimRight(strings.TrimSpace(pathPart), "/")
+	var tail string
+	if trimmed != "" && !strings.Contains(trimmed, "://") {
+		if slash := strings.IndexByte(trimmed, '/'); slash != -1 {
+			rawTail := trimmed[slash+1:]
+			if unesc, err := url.PathUnescape(rawTail); err == nil {
+				tail = strings.TrimSpace(unesc)
+			} else {
+				tail = strings.TrimSpace(rawTail)
+			}
+			trimmed = trimmed[:slash]
+		}
+	}
+	fallbackHost := map[string]string{
+		"qdrant":   "localhost:6333",
+		"chroma":   "localhost:8000",
+		"pinecone": "localhost",
+		"weaviate": "localhost:8080",
+		"milvus":   "localhost:19530",
+	}[provider]
+	endpoint := defaultScheme + "://" + fallbackHost
+	if trimmed != "" {
+		if strings.Contains(trimmed, "://") {
+			endpoint = strings.TrimRight(trimmed, "/")
+		} else {
+			endpoint = defaultScheme + "://" + trimmed
+		}
+	}
+	timeout := 30 * time.Second
+	if msStr := q.Get("timeoutMs"); msStr != "" {
+		if ms, err := strconv.Atoi(msStr); err == nil && ms > 0 {
+			timeout = time.Duration(ms) * time.Millisecond
+		}
+	}
+	idField := strings.TrimSpace(q.Get("idField"))
+	if idField == "" {
+		idField = "an5Id"
+	}
+	modelField := strings.TrimSpace(q.Get("modelField"))
+	if modelField == "" {
+		modelField = "an5Model"
+	}
+	col := strings.TrimSpace(q.Get("collection"))
+	if col == "" {
+		col = strings.TrimSpace(q.Get("className"))
+	}
+	if col == "" {
+		col = tail
+	}
+	if col == "" {
+		if provider == "weaviate" {
+			col = "An5Vector"
+		} else {
+			col = "an5"
+		}
+	}
+	ns := strings.TrimSpace(q.Get("namespace"))
+	if ns == "" && provider == "pinecone" {
+		ns = tail
+	}
+	tenant := strings.TrimSpace(q.Get("tenant"))
+	if tenant == "" {
+		tenant = "default_tenant"
+	}
+	database := strings.TrimSpace(q.Get("database"))
+	if database == "" {
+		database = "default_database"
+	}
+	token := strings.TrimSpace(q.Get("apiKey"))
+	if token == "" {
+		token = strings.TrimSpace(q.Get("token"))
+	}
+	var doer HTTPDoer
+	if len(httpClient) > 0 && httpClient[0] != nil {
+		doer = httpClient[0]
+	}
+	return &HttpVectorStoreClient{
+		provider:   provider,
+		endpoint:   strings.TrimRight(endpoint, "/"),
+		collection: col,
+		namespace:  ns,
+		tenant:     tenant,
+		database:   database,
+		dbName:     strings.TrimSpace(q.Get("dbName")),
+		token:      token,
+		idField:    idField,
+		modelField: modelField,
+		timeout:    timeout,
+		httpClient: doer,
+		chromaIDs:  map[string]string{},
+	}, nil
+}
+
+func (c *HttpVectorStoreClient) Provider() string   { return c.provider }
+func (c *HttpVectorStoreClient) Endpoint() string   { return c.endpoint }
+func (c *HttpVectorStoreClient) IDField() string    { return c.idField }
+func (c *HttpVectorStoreClient) ModelField() string { return c.modelField }
+
+func (c *HttpVectorStoreClient) doJSON(ctx context.Context, method, path string, body, out interface{}) error {
+	var reader io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		reader = bytes.NewReader(b)
+	}
+	doer := c.httpClient
+	if doer == nil {
+		doer = &http.Client{Timeout: c.timeout}
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.endpoint+path, reader)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if c.token != "" {
+		if c.provider == "qdrant" || c.provider == "pinecone" {
+			req.Header.Set("api-key", c.token)
+		} else {
+			req.Header.Set("Authorization", "Bearer "+c.token)
+		}
+	}
+	resp, err := doer.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode >= 400 {
+		return fmt.Errorf("%s: HTTP %d on %s: %s", c.provider, resp.StatusCode, path, string(raw))
+	}
+	if out != nil && len(raw) > 0 {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		if err := dec.Decode(out); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *HttpVectorStoreClient) chromaBase() string {
+	return "/api/v2/tenants/" + url.PathEscape(c.tenant) + "/databases/" + url.PathEscape(c.database) + "/collections"
+}
+
+func (c *HttpVectorStoreClient) resolveChromaID(ctx context.Context, name string) (string, error) {
+	c.chromaMu.Lock()
+	if cid, ok := c.chromaIDs[name]; ok {
+		c.chromaMu.Unlock()
+		return cid, nil
+	}
+	c.chromaMu.Unlock()
+	var col struct {
+		ID string `json:"id"`
+	}
+	if err := c.doJSON(ctx, "GET", c.chromaBase()+"/"+url.PathEscape(name), nil, &col); err == nil && col.ID != "" {
+		c.chromaMu.Lock()
+		c.chromaIDs[name] = col.ID
+		c.chromaMu.Unlock()
+		return col.ID, nil
+	}
+	if err := c.doJSON(ctx, "POST", c.chromaBase(), map[string]interface{}{"name": name, "get_or_create": true}, &col); err != nil {
+		return "", err
+	}
+	cid := col.ID
+	if cid == "" {
+		cid = name
+	}
+	c.chromaMu.Lock()
+	c.chromaIDs[name] = cid
+	c.chromaMu.Unlock()
+	return cid, nil
+}
+
+func simToDist(score float64, metric string) float64 {
+	switch metric {
+	case "euclidean":
+		return score
+	case "dot":
+		return -score
+	default:
+		return 1.0 - score
+	}
+}
+
+func isSafeGQLIdent(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		ok := (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || (i > 0 && ch >= '0' && ch <= '9')
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func checkMilvusOK(code int, msg, path string) error {
+	if code == 0 || code == 200 {
+		return nil
+	}
+	if msg == "" {
+		msg = "unknown error"
+	}
+	return fmt.Errorf("milvus %s failed (code %d): %s", path, code, msg)
+}
+
+func (c *HttpVectorStoreClient) Health(ctx context.Context) (map[string]interface{}, error) {
+	var err error
+	switch c.provider {
+	case "qdrant":
+		err = c.doJSON(ctx, "GET", "/healthz", nil, nil)
+	case "chroma":
+		err = c.doJSON(ctx, "GET", "/api/v2/heartbeat", nil, nil)
+	case "pinecone":
+		err = c.doJSON(ctx, "POST", "/describe_index_stats", map[string]interface{}{}, nil)
+	case "weaviate":
+		err = c.doJSON(ctx, "GET", "/v1/.well-known/ready", nil, nil)
+	case "milvus":
+		body := map[string]interface{}{}
+		if c.dbName != "" {
+			body["dbName"] = c.dbName
+		}
+		var res struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		}
+		if err = c.doJSON(ctx, "POST", "/v2/vectordb/collections/list", body, &res); err == nil {
+			err = checkMilvusOK(res.Code, res.Message, "/v2/vectordb/collections/list")
+		}
+	default:
+		err = fmt.Errorf("unsupported vector provider: %s", c.provider)
+	}
+	if err != nil {
+		return map[string]interface{}{"ok": false, "provider": c.provider, "endpoint": c.endpoint, "error": err.Error()}, err
+	}
+	return map[string]interface{}{"ok": true, "provider": c.provider, "endpoint": c.endpoint, "status": "ok"}, nil
+}
+
+func (c *HttpVectorStoreClient) ListVectorCollections(ctx context.Context) ([]string, error) {
+	switch c.provider {
+	case "qdrant":
+		var res struct {
+			Result struct {
+				Collections []struct {
+					Name string `json:"name"`
+				} `json:"collections"`
+			} `json:"result"`
+		}
+		if err := c.doJSON(ctx, "GET", "/collections", nil, &res); err != nil {
+			return nil, err
+		}
+		names := make([]string, 0, len(res.Result.Collections))
+		for _, col := range res.Result.Collections {
+			if t := strings.TrimSpace(col.Name); t != "" {
+				names = append(names, t)
+			}
+		}
+		return names, nil
+	case "chroma":
+		var raw interface{}
+		if err := c.doJSON(ctx, "GET", c.chromaBase(), nil, &raw); err != nil {
+			return nil, err
+		}
+		var items []interface{}
+		switch v := raw.(type) {
+		case []interface{}:
+			items = v
+		case map[string]interface{}:
+			if arr, ok := v["collections"].([]interface{}); ok {
+				items = arr
+			}
+		}
+		names := make([]string, 0, len(items))
+		for _, it := range items {
+			switch s := it.(type) {
+			case string:
+				if t := strings.TrimSpace(s); t != "" {
+					names = append(names, t)
+				}
+			case map[string]interface{}:
+				if name, ok := s["name"].(string); ok {
+					if t := strings.TrimSpace(name); t != "" {
+						names = append(names, t)
+					}
+				}
+			}
+		}
+		return names, nil
+	case "pinecone":
+		var res struct {
+			Namespaces map[string]interface{} `json:"namespaces"`
+		}
+		if err := c.doJSON(ctx, "POST", "/describe_index_stats", map[string]interface{}{}, &res); err != nil {
+			return nil, err
+		}
+		names := make([]string, 0, len(res.Namespaces))
+		for k := range res.Namespaces {
+			if t := strings.TrimSpace(k); t != "" {
+				names = append(names, t)
+			}
+		}
+		sort.Strings(names)
+		return names, nil
+	case "weaviate":
+		var res struct {
+			Classes []struct {
+				Class string `json:"class"`
+				Name  string `json:"name"`
+			} `json:"classes"`
+		}
+		if err := c.doJSON(ctx, "GET", "/v1/schema", nil, &res); err != nil {
+			return nil, err
+		}
+		names := make([]string, 0, len(res.Classes))
+		for _, cls := range res.Classes {
+			name := strings.TrimSpace(cls.Class)
+			if name == "" {
+				name = strings.TrimSpace(cls.Name)
+			}
+			if name != "" {
+				names = append(names, name)
+			}
+		}
+		return names, nil
+	case "milvus":
+		body := map[string]interface{}{}
+		if c.dbName != "" {
+			body["dbName"] = c.dbName
+		}
+		var res struct {
+			Code    int         `json:"code"`
+			Message string      `json:"message"`
+			Data    interface{} `json:"data"`
+		}
+		if err := c.doJSON(ctx, "POST", "/v2/vectordb/collections/list", body, &res); err != nil {
+			return nil, err
+		}
+		if err := checkMilvusOK(res.Code, res.Message, "/v2/vectordb/collections/list"); err != nil {
+			return nil, err
+		}
+		var items []interface{}
+		switch v := res.Data.(type) {
+		case []interface{}:
+			items = v
+		case map[string]interface{}:
+			if arr, ok := v["collections"].([]interface{}); ok {
+				items = arr
+			}
+		}
+		names := make([]string, 0, len(items))
+		for _, it := range items {
+			switch s := it.(type) {
+			case string:
+				if t := strings.TrimSpace(s); t != "" {
+					names = append(names, t)
+				}
+			case map[string]interface{}:
+				raw, _ := s["collectionName"].(string)
+				if raw == "" {
+					raw, _ = s["name"].(string)
+				}
+				if t := strings.TrimSpace(raw); t != "" {
+					names = append(names, t)
+				}
+			}
+		}
+		return names, nil
+	default:
+		return []string{}, nil
+	}
+}
+
+func (c *HttpVectorStoreClient) Upsert(ctx context.Context, records []VectorRecord, collection, namespace string) (int, error) {
+	if len(records) == 0 {
+		return 0, nil
+	}
+	col := strings.TrimSpace(collection)
+	if col == "" {
+		col = strings.TrimSpace(namespace)
+	}
+	if col == "" {
+		col = c.collection
+	}
+	switch c.provider {
+	case "qdrant":
+		points := make([]map[string]interface{}, 0, len(records))
+		for _, v := range records {
+			p := map[string]interface{}{"id": v.ID, "vector": v.Vector}
+			if v.Metadata != nil {
+				p["payload"] = v.Metadata
+			}
+			points = append(points, p)
+		}
+		if err := c.doJSON(ctx, "PUT", "/collections/"+url.PathEscape(col)+"/points?wait=true", map[string]interface{}{"points": points}, nil); err != nil {
+			return 0, err
+		}
+		return len(records), nil
+	case "chroma":
+		cid, err := c.resolveChromaID(ctx, col)
+		if err != nil {
+			return 0, err
+		}
+		ids := make([]string, len(records))
+		embs := make([][]float64, len(records))
+		metas := make([]map[string]interface{}, len(records))
+		for i, v := range records {
+			ids[i] = v.ID
+			embs[i] = v.Vector
+			if v.Metadata != nil {
+				metas[i] = v.Metadata
+			} else {
+				metas[i] = map[string]interface{}{}
+			}
+		}
+		if err := c.doJSON(ctx, "POST", c.chromaBase()+"/"+url.PathEscape(cid)+"/upsert", map[string]interface{}{"ids": ids, "embeddings": embs, "metadatas": metas}, nil); err != nil {
+			return 0, err
+		}
+		return len(records), nil
+	case "pinecone":
+		ns := strings.TrimSpace(namespace)
+		if ns == "" {
+			ns = strings.TrimSpace(collection)
+		}
+		if ns == "" {
+			ns = c.namespace
+		}
+		vecs := make([]map[string]interface{}, len(records))
+		for i, v := range records {
+			item := map[string]interface{}{"id": v.ID, "values": v.Vector}
+			if v.Metadata != nil {
+				item["metadata"] = v.Metadata
+			}
+			vecs[i] = item
+		}
+		body := map[string]interface{}{"vectors": vecs}
+		if ns != "" {
+			body["namespace"] = ns
+		}
+		if err := c.doJSON(ctx, "POST", "/vectors/upsert", body, nil); err != nil {
+			return 0, err
+		}
+		return len(records), nil
+	case "weaviate":
+		objs := make([]map[string]interface{}, len(records))
+		for i, v := range records {
+			props := v.Metadata
+			if props == nil {
+				props = map[string]interface{}{}
+			}
+			objs[i] = map[string]interface{}{"class": col, "id": v.ID, "vector": v.Vector, "properties": props}
+		}
+		if err := c.doJSON(ctx, "POST", "/v1/batch/objects", map[string]interface{}{"objects": objs}, nil); err != nil {
+			return 0, err
+		}
+		return len(records), nil
+	case "milvus":
+		data := make([]map[string]interface{}, len(records))
+		for i, v := range records {
+			row := map[string]interface{}{"id": v.ID, "vector": v.Vector}
+			for mk, mv := range v.Metadata {
+				if mk != "id" && mk != "vector" {
+					row[mk] = mv
+				}
+			}
+			data[i] = row
+		}
+		body := map[string]interface{}{"collectionName": col, "data": data}
+		if c.dbName != "" {
+			body["dbName"] = c.dbName
+		}
+		var res struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		}
+		if err := c.doJSON(ctx, "POST", "/v2/vectordb/entities/upsert", body, &res); err != nil {
+			return 0, err
+		}
+		if err := checkMilvusOK(res.Code, res.Message, "/v2/vectordb/entities/upsert"); err != nil {
+			return 0, err
+		}
+		return len(records), nil
+	default:
+		return 0, fmt.Errorf("unsupported vector provider: %s", c.provider)
+	}
+}
+
+func (c *HttpVectorStoreClient) Search(ctx context.Context, req *VectorSearchRequest) ([]VectorSearchHit, error) {
+	k := 10
+	metric := "cosine"
+	includeMeta := true
+	includeVec := false
+	var vec []float64
+	col := ""
+	ns := ""
+	var filter map[string]interface{}
+	if req != nil {
+		vec = req.Vector
+		if req.K > 0 {
+			k = req.K
+		}
+		if req.DistanceMetric != "" {
+			metric = req.DistanceMetric
+		}
+		if req.IncludeMetadata != nil {
+			includeMeta = *req.IncludeMetadata
+		}
+		includeVec = req.IncludeVectors
+		col = strings.TrimSpace(req.Collection)
+		ns = strings.TrimSpace(req.Namespace)
+		filter = req.Filter
+	}
+	if col == "" {
+		col = ns
+	}
+	if col == "" {
+		col = c.collection
+	}
+	switch c.provider {
+	case "qdrant":
+		body := map[string]interface{}{"vector": vec, "limit": k, "with_payload": includeMeta, "with_vector": includeVec}
+		if filter != nil {
+			body["filter"] = filter
+		}
+		var res struct {
+			Result []struct {
+				ID      interface{}            `json:"id"`
+				Score   float64                `json:"score"`
+				Payload map[string]interface{} `json:"payload"`
+				Vector  []float64              `json:"vector"`
+			} `json:"result"`
+		}
+		if err := c.doJSON(ctx, "POST", "/collections/"+url.PathEscape(col)+"/points/search", body, &res); err != nil {
+			return nil, err
+		}
+		hits := make([]VectorSearchHit, 0, len(res.Result))
+		for _, r := range res.Result {
+			hits = append(hits, VectorSearchHit{ID: fmt.Sprint(r.ID), Distance: simToDist(r.Score, metric), Metadata: r.Payload, Vector: r.Vector})
+		}
+		return hits, nil
+	case "chroma":
+		cid, err := c.resolveChromaID(ctx, col)
+		if err != nil {
+			return nil, err
+		}
+		var res struct {
+			IDs       [][]string                 `json:"ids"`
+			Distances [][]float64                `json:"distances"`
+			Metadatas [][]map[string]interface{} `json:"metadatas"`
+		}
+		if err := c.doJSON(ctx, "POST", c.chromaBase()+"/"+url.PathEscape(cid)+"/query", map[string]interface{}{"query_embeddings": [][]float64{vec}, "n_results": k, "include": []string{"distances", "metadatas"}}, &res); err != nil {
+			return nil, err
+		}
+		if len(res.IDs) == 0 {
+			return nil, nil
+		}
+		hits := make([]VectorSearchHit, 0, len(res.IDs[0]))
+		for i, id := range res.IDs[0] {
+			var dist float64
+			if len(res.Distances) > 0 && i < len(res.Distances[0]) {
+				dist = res.Distances[0][i]
+			}
+			var meta map[string]interface{}
+			if len(res.Metadatas) > 0 && i < len(res.Metadatas[0]) {
+				meta = res.Metadatas[0][i]
+			}
+			hits = append(hits, VectorSearchHit{ID: id, Distance: dist, Metadata: meta})
+		}
+		return hits, nil
+	case "pinecone":
+		effNs := ns
+		if effNs == "" {
+			effNs = col
+		}
+		if effNs == "" || effNs == "an5" {
+			effNs = c.namespace
+		}
+		body := map[string]interface{}{"vector": vec, "topK": k, "includeMetadata": includeMeta}
+		if effNs != "" {
+			body["namespace"] = effNs
+		}
+		if filter != nil {
+			body["filter"] = filter
+		}
+		var res struct {
+			Matches []struct {
+				ID       string                 `json:"id"`
+				Score    float64                `json:"score"`
+				Metadata map[string]interface{} `json:"metadata"`
+			} `json:"matches"`
+		}
+		if err := c.doJSON(ctx, "POST", "/query", body, &res); err != nil {
+			return nil, err
+		}
+		hits := make([]VectorSearchHit, 0, len(res.Matches))
+		for _, m := range res.Matches {
+			hits = append(hits, VectorSearchHit{ID: m.ID, Distance: simToDist(m.Score, metric), Metadata: m.Metadata})
+		}
+		return hits, nil
+	case "weaviate":
+		if !isSafeGQLIdent(col) || !isSafeGQLIdent(c.idField) || !isSafeGQLIdent(c.modelField) {
+			return nil, fmt.Errorf("weaviate className, idField, and modelField must be valid GraphQL identifiers")
+		}
+		vecJSON, _ := json.Marshal(vec)
+		gql := fmt.Sprintf(`{ Get { %s(nearVector: { vector: %s }, limit: %d) { %s %s _additional { id distance } } } }`, col, string(vecJSON), k, c.idField, c.modelField)
+		var res struct {
+			Data struct {
+				Get map[string][]map[string]interface{} `json:"Get"`
+			} `json:"data"`
+			Errors []struct {
+				Message string `json:"message"`
+			} `json:"errors"`
+		}
+		if err := c.doJSON(ctx, "POST", "/v1/graphql", map[string]interface{}{"query": gql}, &res); err != nil {
+			return nil, err
+		}
+		if len(res.Errors) > 0 {
+			msgs := make([]string, len(res.Errors))
+			for i, e := range res.Errors {
+				msgs[i] = e.Message
+			}
+			return nil, fmt.Errorf("weaviate graphql error: %s", strings.Join(msgs, "; "))
+		}
+		items := res.Data.Get[col]
+		hits := make([]VectorSearchHit, 0, len(items))
+		for _, item := range items {
+			add, _ := item["_additional"].(map[string]interface{})
+			id := ""
+			var dist float64
+			if add != nil {
+				if add["id"] != nil {
+					id = fmt.Sprint(add["id"])
+				}
+				if dNum, ok := add["distance"].(json.Number); ok {
+					dist, _ = dNum.Float64()
+				} else if dF, ok := add["distance"].(float64); ok {
+					dist = dF
+				}
+			}
+			meta := map[string]interface{}{}
+			for mk, mv := range item {
+				if mk != "_additional" {
+					meta[mk] = mv
+				}
+			}
+			hits = append(hits, VectorSearchHit{ID: id, Distance: dist, Metadata: meta})
+		}
+		return hits, nil
+	case "milvus":
+		body := map[string]interface{}{"collectionName": col, "data": [][]float64{vec}, "limit": k, "outputFields": []string{"*"}}
+		if c.dbName != "" {
+			body["dbName"] = c.dbName
+		}
+		var res struct {
+			Code    int                      `json:"code"`
+			Message string                   `json:"message"`
+			Data    []map[string]interface{} `json:"data"`
+		}
+		if err := c.doJSON(ctx, "POST", "/v2/vectordb/entities/search", body, &res); err != nil {
+			return nil, err
+		}
+		if err := checkMilvusOK(res.Code, res.Message, "/v2/vectordb/entities/search"); err != nil {
+			return nil, err
+		}
+		hits := make([]VectorSearchHit, 0, len(res.Data))
+		for _, item := range res.Data {
+			var dist float64
+			if dNum, ok := item["distance"].(json.Number); ok {
+				dist, _ = dNum.Float64()
+			} else if dF, ok := item["distance"].(float64); ok {
+				dist = dF
+			}
+			meta := map[string]interface{}{}
+			for mk, mv := range item {
+				if mk != "id" && mk != "distance" && mk != "vector" {
+					meta[mk] = mv
+				}
+			}
+			hits = append(hits, VectorSearchHit{ID: fmt.Sprint(item["id"]), Distance: dist, Metadata: meta})
+		}
+		return hits, nil
+	default:
+		return nil, fmt.Errorf("unsupported vector provider: %s", c.provider)
 	}
 }
 
