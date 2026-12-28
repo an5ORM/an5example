@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Regenerated Python example client with context-manager lifecycle and `view()` parity (`generated/python/an5_client.py`)**: Regenerated `generated/python/an5_client.py` from `@an5/orm` to import `ViewClient` unconditionally and expose `view(name)`, `close()`, `__enter__()`, and `__exit__()`.
 - **Regenerated TypeScript & Python example clients with versioned schema IR (`generated/typescript/an5-ir.json`) and `contractVersion` / `CONTRACT_VERSION` metadata**: Regenerated example outputs from `@an5/orm` to include `an5-ir.json` (`schemaVersion: "1.0.0"`) and runtime contract version checks on metadata registration.
 - **Regenerated Go and .NET example clients with 6-provider external `VectorStore` parity (`generated/golang/client.go`, `generated/dotnet/An5DbContext.cs`)** — regenerated standalone Go and .NET example clients from `@an5/orm` with `HttpVectorStoreClient` (`CreateVectorStore` / `An5Provider.CreateVectorStore`) supporting `qdrant://`, `chroma://`, `pinecone://`, `weaviate://`, and `milvus://` alongside `NBaseVectorClient`.
 - **Regenerated all 8 example clients with `listVectorCollections` discovery parity (`generated/`)** — regenerated `typescript/`, `python/`, `dotnet/`, `golang/`, `rust/`, `java/`, `kotlin/`, and `swift/` clients under `generated/` from `@an5/orm` to expose `$listVectorCollections()` / `list_vector_collections()` / `ListVectorCollectionsAsync()` / `ListVectorCollections()` / `listVectorCollections()`.

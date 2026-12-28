@@ -2,7 +2,7 @@
 import os
 from typing import Dict, List, Optional, Any, Callable, TYPE_CHECKING
 
-from an5_adapter import An5Adapter, AdapterTableClient, create_an5_adapter, set_adapter_metadata
+from an5_adapter import An5Adapter, AdapterTableClient, ViewClient, create_an5_adapter, set_adapter_metadata
 
 try:
     from .an5_metadata import CONTRACT_VERSION, MODEL_TO_TABLE, MODEL_FIELDS, RELATION_MAP
@@ -51,6 +51,18 @@ class An5Client:
 
     def __getattr__(self, name: str) -> AdapterTableClient[Any]:
         return self.adapter.table(name)
+
+    def view(self, name: str) -> ViewClient:
+        return self.adapter.view(name)
+
+    def close(self) -> None:
+        self.adapter.close()
+
+    def __enter__(self) -> 'An5Client':
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self.close()
 
     def query_raw(self, sql: str, *params) -> List[Dict]:
         return self.adapter.query_raw(sql, *params)
