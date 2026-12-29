@@ -2,7 +2,7 @@
 import os
 from typing import Dict, List, Optional, Any, Callable, TYPE_CHECKING
 
-from an5_adapter import An5Adapter, AdapterTableClient, ViewClient, create_an5_adapter, set_adapter_metadata
+from an5_adapter import An5Adapter, AdapterTableClient, ViewClient, create_an5_adapter, set_adapter_metadata, An5NotFoundError
 
 try:
     from .an5_metadata import CONTRACT_VERSION, MODEL_TO_TABLE, MODEL_FIELDS, RELATION_MAP

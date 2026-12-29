@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Regenerated TypeScript & Python example clients with `findFirstOrThrow` / `findUniqueOrThrow` and `An5NotFoundError` (`generated/typescript/base.ts`, `generated/python/{an5_client.py,__init__.py}`)**: Regenerated example clients from `@an5/orm` to expose non-nullable `findFirstOrThrow` / `findUniqueOrThrow` interfaces and Python `An5NotFoundError`.
 - **Regenerated TypeScript & Python example clients with `<Model>Omit` and `omit` typing (`generated/typescript/`, `generated/python/{an5_orm_types.py,__init__.py}`)**: Regenerated TypeScript and Python example client types from `@an5/orm` to expose `<Model>Omit` and `omit` args across query and returning write signatures.
 - **Regenerated TypeScript & Python example clients with `distinct` `FindManyArgs` / `FindFirstArgs` typing (`generated/typescript/`, `generated/python/an5_orm_types.py`)**: Regenerated TypeScript and Python example client types from `@an5/orm` to expose `distinct` on `FindManyArgs` and `FindFirstArgs`.
 - **Regenerated Python example client with pool and vector options (`generated/python/an5_client.py`)**: Regenerated `generated/python/an5_client.py` from `@an5/orm` so `An5Client.__init__()` accepts and forwards `sqlite_vec`, `vector_strategy`, `pool_min`, `pool_max`, and `connection_timeout` to `create_an5_adapter()`.
