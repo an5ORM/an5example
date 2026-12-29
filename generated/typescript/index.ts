@@ -34,7 +34,11 @@ export namespace An5 {
   export type OrderFindFirstArgs = OrderTypes.OrderFindFirstArgs;
   export type OrderFindUniqueArgs = OrderTypes.OrderFindUniqueArgs;
   export type OrderCreateArgs = OrderTypes.OrderCreateArgs;
+  export type OrderCreateManyArgs = OrderTypes.OrderCreateManyArgs;
+  export type OrderCreateManyAndReturnArgs = OrderTypes.OrderCreateManyAndReturnArgs;
   export type OrderUpdateArgs = OrderTypes.OrderUpdateArgs;
+  export type OrderUpdateManyArgs = OrderTypes.OrderUpdateManyArgs;
+  export type OrderUpdateManyAndReturnArgs = OrderTypes.OrderUpdateManyAndReturnArgs;
   export type OrderUpsertArgs = OrderTypes.OrderUpsertArgs;
   export type OrderDeleteArgs = OrderTypes.OrderDeleteArgs;
   export type OrderTableClient = OrderTypes.OrderTableClient;
@@ -53,7 +57,11 @@ export namespace An5 {
   export type UserFindFirstArgs = UserTypes.UserFindFirstArgs;
   export type UserFindUniqueArgs = UserTypes.UserFindUniqueArgs;
   export type UserCreateArgs = UserTypes.UserCreateArgs;
+  export type UserCreateManyArgs = UserTypes.UserCreateManyArgs;
+  export type UserCreateManyAndReturnArgs = UserTypes.UserCreateManyAndReturnArgs;
   export type UserUpdateArgs = UserTypes.UserUpdateArgs;
+  export type UserUpdateManyArgs = UserTypes.UserUpdateManyArgs;
+  export type UserUpdateManyAndReturnArgs = UserTypes.UserUpdateManyAndReturnArgs;
   export type UserUpsertArgs = UserTypes.UserUpsertArgs;
   export type UserDeleteArgs = UserTypes.UserDeleteArgs;
   export type UserTableClient = UserTypes.UserTableClient;

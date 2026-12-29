@@ -169,6 +169,24 @@ class OrderFindUniqueArgs:
     include: Optional[Union['OrderInclude', Dict[str, Any]]] = None
 
 @dataclass
+class OrderCreateManyAndReturnArgs:
+    """ORM-style args for Order.create_many_and_return()."""
+    data: List[Union[OrderCreateInput, Dict[str, Any]]] = field(default_factory=list)
+    skip_duplicates: bool = False
+    select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['OrderOmit', Dict[str, Any]]] = None
+    include: Optional[Union['OrderInclude', Dict[str, Any]]] = None
+
+@dataclass
+class OrderUpdateManyAndReturnArgs:
+    """ORM-style args for Order.update_many_and_return()."""
+    where: Optional[OrderWhereInput] = None
+    data: Optional[Union[OrderUpdateInput, Dict[str, Any]]] = None
+    select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['OrderOmit', Dict[str, Any]]] = None
+    include: Optional[Union['OrderInclude', Dict[str, Any]]] = None
+
+@dataclass
 class OrderAggregateHavingInput:
     """Type-safe HAVING filter for Order.group_by() queries."""
     AND: Optional[Union['OrderAggregateHavingInput', List['OrderAggregateHavingInput']]] = None
@@ -295,6 +313,24 @@ class UserFindFirstArgs:
 class UserFindUniqueArgs:
     """ORM-style args for User.find_unique()."""
     where: Optional[UserWhereInput] = None
+    select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['UserOmit', Dict[str, Any]]] = None
+    include: Optional[Union['UserInclude', Dict[str, Any]]] = None
+
+@dataclass
+class UserCreateManyAndReturnArgs:
+    """ORM-style args for User.create_many_and_return()."""
+    data: List[Union[UserCreateInput, Dict[str, Any]]] = field(default_factory=list)
+    skip_duplicates: bool = False
+    select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['UserOmit', Dict[str, Any]]] = None
+    include: Optional[Union['UserInclude', Dict[str, Any]]] = None
+
+@dataclass
+class UserUpdateManyAndReturnArgs:
+    """ORM-style args for User.update_many_and_return()."""
+    where: Optional[UserWhereInput] = None
+    data: Optional[Union[UserUpdateInput, Dict[str, Any]]] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
     omit: Optional[Union['UserOmit', Dict[str, Any]]] = None
     include: Optional[Union['UserInclude', Dict[str, Any]]] = None

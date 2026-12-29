@@ -20,7 +20,7 @@ export namespace An5 {
   export type DateTimeNullableFilter = { equals?: Date | string | null; in?: ((Date | string) | null)[]; notIn?: ((Date | string) | null)[]; lt?: Date | string; lte?: Date | string; gt?: Date | string; gte?: Date | string; not?: Date | string | DateTimeNullableFilter | null; };
 }
 
-export interface TableClient<T, WhereInput = any, _Select = any, Include = any, CreateInput = any, UpdateInput = any, FindManyArgs = any, FindFirstArgs = any, FindUniqueArgs = any, CreateArgs = any, UpdateArgs = any, UpsertArgs = any, DeleteArgs = any, AggregateArgs = any, GroupByArgs = any> {
+export interface TableClient<T, WhereInput = any, _Select = any, Include = any, CreateInput = any, UpdateInput = any, FindManyArgs = any, FindFirstArgs = any, FindUniqueArgs = any, CreateArgs = any, UpdateArgs = any, UpsertArgs = any, DeleteArgs = any, AggregateArgs = any, GroupByArgs = any, CreateManyArgs = { data: CreateInput[]; skipDuplicates?: boolean; }, CreateManyAndReturnArgs = { data: CreateInput[]; skipDuplicates?: boolean; include?: Include; select?: _Select; omit?: any; }, UpdateManyArgs = { where?: WhereInput; data: UpdateInput; }, UpdateManyAndReturnArgs = { where?: WhereInput; data: UpdateInput; include?: Include; select?: _Select; omit?: any; }> {
   findMany(args?: FindManyArgs): Promise<T[]>;
   vectorSearch(args: {
     vector?: number[];
@@ -60,9 +60,11 @@ export interface TableClient<T, WhereInput = any, _Select = any, Include = any, 
   findUniqueOrThrow(args: FindUniqueArgs): Promise<T>;
   count(args?: { where?: WhereInput; }): Promise<number>;
   create(args: CreateArgs): Promise<T>;
-  createMany(args: { data: CreateInput[]; skipDuplicates?: boolean; }): Promise<{ count: number }>;
+  createMany(args: CreateManyArgs): Promise<{ count: number }>;
+  createManyAndReturn(args: CreateManyAndReturnArgs): Promise<T[]>;
   update(args: UpdateArgs): Promise<T>;
-  updateMany(args: { where?: WhereInput; data: UpdateInput; }): Promise<{ count: number }>;
+  updateMany(args: UpdateManyArgs): Promise<{ count: number }>;
+  updateManyAndReturn(args: UpdateManyAndReturnArgs): Promise<T[]>;
   delete(args: DeleteArgs): Promise<T>;
   deleteMany(args?: { where?: WhereInput; }): Promise<{ count: number }>;
   aggregate(args: AggregateArgs): Promise<any>;
