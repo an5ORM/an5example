@@ -31,12 +31,31 @@ class An5Client:
         user  = db.user.find_first(where={"id": "abc"})
         new   = db.user.create(data={"name": "Alice", "email": "alice@example.com"})
     """
-    def __init__(self, connection_string: Optional[str] = None):
+    def __init__(
+        self,
+        connection_string: Optional[str] = None,
+        sqlite_vec: Optional[str] = None,
+        vector_strategy: Optional[str] = None,
+        pool_min: int = 1,
+        pool_max: int = 10,
+        connection_timeout: Optional[int] = None,
+    ):
         conn_str = (connection_string or 
                     os.getenv("DATABASE_URL") or 
                     "Server=localhost;Database=master;Trusted_Connection=True;TrustServerCertificate=True;")
         set_adapter_metadata({"contract_version": CONTRACT_VERSION, "model_to_table": MODEL_TO_TABLE, "model_fields": MODEL_FIELDS, "relation_map": RELATION_MAP})
-        self.adapter: An5Adapter = create_an5_adapter(conn_str)
+        adapter_kwargs: Dict[str, Any] = {}
+        if sqlite_vec is not None:
+            adapter_kwargs["sqlite_vec"] = sqlite_vec
+        if vector_strategy is not None:
+            adapter_kwargs["vector_strategy"] = vector_strategy
+        if pool_min != 1:
+            adapter_kwargs["pool_min"] = pool_min
+        if pool_max != 10:
+            adapter_kwargs["pool_max"] = pool_max
+        if connection_timeout is not None:
+            adapter_kwargs["connection_timeout"] = connection_timeout
+        self.adapter: An5Adapter = create_an5_adapter(conn_str, **adapter_kwargs)
 
         client = AdapterTableClient(self.adapter, "Order")
         self.Order: AdapterTableClient["OrderRow"] = client
