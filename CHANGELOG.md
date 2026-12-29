@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Regenerated TypeScript & Python example clients with `cursor` pagination args (`generated/typescript/`, `generated/python/an5_orm_types.py`)**: Regenerated example client types from `@an5/orm` to expose `cursor` (and `skip` on `FindFirstArgs`).
 - **Regenerated TypeScript & Python example clients with `findFirstOrThrow` / `findUniqueOrThrow` and `An5NotFoundError` (`generated/typescript/base.ts`, `generated/python/{an5_client.py,__init__.py}`)**: Regenerated example clients from `@an5/orm` to expose non-nullable `findFirstOrThrow` / `findUniqueOrThrow` interfaces and Python `An5NotFoundError`.
 - **Regenerated TypeScript & Python example clients with `<Model>Omit` and `omit` typing (`generated/typescript/`, `generated/python/{an5_orm_types.py,__init__.py}`)**: Regenerated TypeScript and Python example client types from `@an5/orm` to expose `<Model>Omit` and `omit` args across query and returning write signatures.
 - **Regenerated TypeScript & Python example clients with `distinct` `FindManyArgs` / `FindFirstArgs` typing (`generated/typescript/`, `generated/python/an5_orm_types.py`)**: Regenerated TypeScript and Python example client types from `@an5/orm` to expose `distinct` on `FindManyArgs` and `FindFirstArgs`.

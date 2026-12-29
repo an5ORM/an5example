@@ -140,6 +140,7 @@ class OrderFindManyArgs:
     """ORM-style args for Order.find_many()."""
     where: Optional[OrderWhereInput] = None
     order_by: Optional[OrderOrderByInput] = None
+    cursor: Optional[OrderWhereInput] = None
     take: Optional[int] = None
     skip: int = 0
     distinct: Optional[Union[str, List[str]]] = None
@@ -152,6 +153,8 @@ class OrderFindFirstArgs:
     """ORM-style args for Order.find_first()."""
     where: Optional[OrderWhereInput] = None
     order_by: Optional[OrderOrderByInput] = None
+    cursor: Optional[OrderWhereInput] = None
+    skip: int = 0
     distinct: Optional[Union[str, List[str]]] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
     omit: Optional[Union['OrderOmit', Dict[str, Any]]] = None
@@ -268,6 +271,7 @@ class UserFindManyArgs:
     """ORM-style args for User.find_many()."""
     where: Optional[UserWhereInput] = None
     order_by: Optional[UserOrderByInput] = None
+    cursor: Optional[UserWhereInput] = None
     take: Optional[int] = None
     skip: int = 0
     distinct: Optional[Union[str, List[str]]] = None
@@ -280,6 +284,8 @@ class UserFindFirstArgs:
     """ORM-style args for User.find_first()."""
     where: Optional[UserWhereInput] = None
     order_by: Optional[UserOrderByInput] = None
+    cursor: Optional[UserWhereInput] = None
+    skip: int = 0
     distinct: Optional[Union[str, List[str]]] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
     omit: Optional[Union['UserOmit', Dict[str, Any]]] = None
