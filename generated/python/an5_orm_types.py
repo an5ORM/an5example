@@ -120,6 +120,15 @@ class OrderUpdateInput:
     created_at: Optional[datetime] = None
 
 @dataclass
+class OrderOmit:
+    """Type-safe scalar field exclusion for Order queries."""
+    id: Optional[bool] = None
+    user_id: Optional[bool] = None
+    total: Optional[bool] = None
+    status: Optional[bool] = None
+    created_at: Optional[bool] = None
+
+@dataclass
 class OrderInclude:
     """Type-safe eager relation loading and relation counts for Order queries."""
     _an5_include: ClassVar[bool] = True
@@ -135,6 +144,7 @@ class OrderFindManyArgs:
     skip: int = 0
     distinct: Optional[Union[str, List[str]]] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['OrderOmit', Dict[str, Any]]] = None
     include: Optional[Union['OrderInclude', Dict[str, Any]]] = None
 
 @dataclass
@@ -144,6 +154,7 @@ class OrderFindFirstArgs:
     order_by: Optional[OrderOrderByInput] = None
     distinct: Optional[Union[str, List[str]]] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['OrderOmit', Dict[str, Any]]] = None
     include: Optional[Union['OrderInclude', Dict[str, Any]]] = None
 
 @dataclass
@@ -151,6 +162,7 @@ class OrderFindUniqueArgs:
     """ORM-style args for Order.find_unique()."""
     where: Optional[OrderWhereInput] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['OrderOmit', Dict[str, Any]]] = None
     include: Optional[Union['OrderInclude', Dict[str, Any]]] = None
 
 @dataclass
@@ -234,6 +246,17 @@ class UserUpdateInput:
     created_at: Optional[datetime] = None
 
 @dataclass
+class UserOmit:
+    """Type-safe scalar field exclusion for User queries."""
+    id: Optional[bool] = None
+    email: Optional[bool] = None
+    name: Optional[bool] = None
+    is_active: Optional[bool] = None
+    score: Optional[bool] = None
+    embedding: Optional[bool] = None
+    created_at: Optional[bool] = None
+
+@dataclass
 class UserInclude:
     """Type-safe eager relation loading and relation counts for User queries."""
     _an5_include: ClassVar[bool] = True
@@ -249,6 +272,7 @@ class UserFindManyArgs:
     skip: int = 0
     distinct: Optional[Union[str, List[str]]] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['UserOmit', Dict[str, Any]]] = None
     include: Optional[Union['UserInclude', Dict[str, Any]]] = None
 
 @dataclass
@@ -258,6 +282,7 @@ class UserFindFirstArgs:
     order_by: Optional[UserOrderByInput] = None
     distinct: Optional[Union[str, List[str]]] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['UserOmit', Dict[str, Any]]] = None
     include: Optional[Union['UserInclude', Dict[str, Any]]] = None
 
 @dataclass
@@ -265,6 +290,7 @@ class UserFindUniqueArgs:
     """ORM-style args for User.find_unique()."""
     where: Optional[UserWhereInput] = None
     select: Optional[Union[List[str], Dict[str, Any]]] = None
+    omit: Optional[Union['UserOmit', Dict[str, Any]]] = None
     include: Optional[Union['UserInclude', Dict[str, Any]]] = None
 
 @dataclass

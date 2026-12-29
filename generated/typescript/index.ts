@@ -25,6 +25,7 @@ export namespace An5 {
   export type Order = OrderTypes.Order;
   export type OrderWhereInput = OrderTypes.OrderWhereInput;
   export type OrderSelect = OrderTypes.OrderSelect;
+  export type OrderOmit = OrderTypes.OrderOmit;
   export type OrderInclude = OrderTypes.OrderInclude;
   export type OrderCreateInput = OrderTypes.OrderCreateInput;
   export type OrderUpdateInput = OrderTypes.OrderUpdateInput;
@@ -43,6 +44,7 @@ export namespace An5 {
   export type User = UserTypes.User;
   export type UserWhereInput = UserTypes.UserWhereInput;
   export type UserSelect = UserTypes.UserSelect;
+  export type UserOmit = UserTypes.UserOmit;
   export type UserInclude = UserTypes.UserInclude;
   export type UserCreateInput = UserTypes.UserCreateInput;
   export type UserUpdateInput = UserTypes.UserUpdateInput;
