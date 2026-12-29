@@ -110,6 +110,7 @@ class OrderCreateInput:
     total: Optional[int] = None
     status: Optional[str] = None
     created_at: Optional[datetime] = None
+    user: Optional[Dict[str, Any]] = None
 
 @dataclass
 class OrderUpdateInput:
@@ -118,6 +119,7 @@ class OrderUpdateInput:
     total: Optional[int] = None
     status: Optional[str] = None
     created_at: Optional[datetime] = None
+    user: Optional[Dict[str, Any]] = None
 
 @dataclass
 class OrderOmit:
@@ -255,6 +257,7 @@ class UserCreateInput:
     score: Optional[int] = None
     embedding: Optional[List[float]] = None
     created_at: Optional[datetime] = None
+    orders: Optional[Dict[str, Any]] = None
 
 @dataclass
 class UserUpdateInput:
@@ -265,6 +268,7 @@ class UserUpdateInput:
     score: Optional[int] = None
     embedding: Optional[List[float]] = None
     created_at: Optional[datetime] = None
+    orders: Optional[Dict[str, Any]] = None
 
 @dataclass
 class UserOmit:
