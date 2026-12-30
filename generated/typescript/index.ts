@@ -21,6 +21,8 @@ export namespace An5 {
   export type DateTimeNullableFilter = BaseAn5.DateTimeNullableFilter;
   export type IntFieldUpdateOperationsInput = BaseAn5.IntFieldUpdateOperationsInput;
   export type FloatFieldUpdateOperationsInput = BaseAn5.FloatFieldUpdateOperationsInput;
+  export type TransactionIsolationLevel = BaseAn5.TransactionIsolationLevel;
+  export type TransactionOptions = BaseAn5.TransactionOptions;
   export const An5ClientKnownRequestError = BaseAn5.An5ClientKnownRequestError;
   export type Order = OrderTypes.Order;
   export type OrderWhereInput = OrderTypes.OrderWhereInput;
@@ -73,10 +75,10 @@ export namespace An5 {
 export class An5Client {
   $connect(): Promise<void> { return Promise.resolve(); }
   $disconnect(): Promise<void> { return Promise.resolve(); }
-  $transaction<R>(fn: (tx: An5Client) => Promise<R>, options?: { timeout?: number }): Promise<R>;
-  $transaction<R>(list: Promise<R>[]): Promise<R[]>;
+  $transaction<R>(fn: (tx: An5Client) => Promise<R>, options?: An5.TransactionOptions): Promise<R>;
+  $transaction<R>(list: Promise<R>[], options?: An5.TransactionOptions): Promise<R[]>;
   $transaction(fn: any, _options?: any): Promise<any> { return typeof fn === 'function' ? fn(this) : Promise.all(fn); }
-  $begin(): Promise<An5Client> { return Promise.resolve(this); }
+  $begin(_options?: An5.TransactionOptions): Promise<An5Client> { return Promise.resolve(this); }
   $commit(): Promise<void> { return Promise.resolve(); }
   $rollback(): Promise<void> { return Promise.resolve(); }
   $queryRaw<T = any>(_queryParts: TemplateStringsArray | string, ..._values: any[]): Promise<T> { return Promise.resolve([] as any); }

@@ -89,8 +89,13 @@ class An5Client:
     def execute_raw(self, sql: str, *params) -> int:
         return self.adapter.execute_raw(sql, *params)
 
-    def transaction(self, fn: Callable) -> Any:
-        return self.adapter.transaction(fn)
+    def transaction(
+        self,
+        fn: Callable,
+        isolation_level: Optional[str] = None,
+        timeout: Optional[float] = None,
+    ) -> Any:
+        return self.adapter.transaction(fn, isolation_level=isolation_level, timeout=timeout)
 
     @property
     def vector_store_only(self) -> bool:
