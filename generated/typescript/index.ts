@@ -8,6 +8,8 @@ import * as UserTypes from './User';
 
 export namespace An5 {
   export type SortOrder = BaseAn5.SortOrder;
+  export type NullsOrder = BaseAn5.NullsOrder;
+  export type SortOrderInput = BaseAn5.SortOrderInput;
   export type QueryMode = BaseAn5.QueryMode;
   export type StringFilter = BaseAn5.StringFilter;
   export type StringNullableFilter = BaseAn5.StringNullableFilter;

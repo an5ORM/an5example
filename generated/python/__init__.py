@@ -2,7 +2,7 @@
 from .an5_metadata import MODEL_TO_TABLE, MODEL_DESCRIPTIONS, MODEL_FIELDS, RELATION_MAP
 from .an5_models import *
 from .an5_orm_types import (
-    StringFilter, IntFilter, NumberFilter, BoolFilter, DateTimeFilter,
+    StringFilter, IntFilter, NumberFilter, BoolFilter, DateTimeFilter, SortOrderInput,
     OrderWhereInput, OrderOrderByInput,
     OrderCreateInput, OrderUpdateInput,
     OrderCreateManyAndReturnArgs, OrderUpdateManyAndReturnArgs,
@@ -24,7 +24,7 @@ __all__ = [
     "An5Client",
     "An5DatabaseError",
     "An5NotFoundError",
-    "StringFilter", "IntFilter", "NumberFilter", "BoolFilter", "DateTimeFilter",
+    "StringFilter", "IntFilter", "NumberFilter", "BoolFilter", "DateTimeFilter", "SortOrderInput",
     "Order",
     "OrderWhereInput", "OrderOrderByInput",
     "OrderCreateInput", "OrderUpdateInput",

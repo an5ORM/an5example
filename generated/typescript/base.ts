@@ -5,6 +5,8 @@ export namespace An5 {
   export const An5ClientKnownRequestError: typeof An5KnownError = An5KnownError;
   export type An5ClientKnownRequestError = An5KnownError;
   export type SortOrder = 'asc' | 'desc';
+  export type NullsOrder = 'first' | 'last';
+  export type SortOrderInput = { sort: SortOrder; nulls?: NullsOrder; };
   export type QueryMode = 'default' | 'insensitive';
   export type StringFilter = { equals?: string; in?: string[]; notIn?: string[]; lt?: string; lte?: string; gt?: string; gte?: string; contains?: string; startsWith?: string; endsWith?: string; not?: string | StringFilter; mode?: QueryMode; };
   export type StringNullableFilter = { equals?: string | null; in?: (string | null)[]; notIn?: (string | null)[]; lt?: string; lte?: string; gt?: string; gte?: string; contains?: string; startsWith?: string; endsWith?: string; not?: string | StringNullableFilter | null; mode?: QueryMode; };
