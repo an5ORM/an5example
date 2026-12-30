@@ -29,8 +29,8 @@ class StringFilter:
     contains: Optional[str] = None
     starts_with: Optional[str] = None
     ends_with: Optional[str] = None
-    in_: Optional[List[str]] = None
-    not_in: Optional[List[str]] = None
+    in_: Optional[List[Optional[str]]] = None
+    not_in: Optional[List[Optional[str]]] = None
     gt: Optional[str] = None
     gte: Optional[str] = None
     lt: Optional[str] = None
@@ -42,8 +42,8 @@ class IntFilter:
     """Type-safe filter for integer fields."""
     equals: Optional[int] = None
     not_: Optional[int] = None
-    in_: Optional[List[int]] = None
-    not_in: Optional[List[int]] = None
+    in_: Optional[List[Optional[int]]] = None
+    not_in: Optional[List[Optional[int]]] = None
     gt: Optional[int] = None
     gte: Optional[int] = None
     lt: Optional[int] = None
@@ -54,8 +54,8 @@ class NumberFilter:
     """Type-safe filter for float/decimal fields."""
     equals: Optional[float] = None
     not_: Optional[float] = None
-    in_: Optional[List[float]] = None
-    not_in: Optional[List[float]] = None
+    in_: Optional[List[Optional[float]]] = None
+    not_in: Optional[List[Optional[float]]] = None
     gt: Optional[float] = None
     gte: Optional[float] = None
     lt: Optional[float] = None
@@ -72,8 +72,8 @@ class DateTimeFilter:
     """Type-safe filter for datetime fields."""
     equals: Optional[datetime] = None
     not_: Optional[datetime] = None
-    in_: Optional[List[datetime]] = None
-    not_in: Optional[List[datetime]] = None
+    in_: Optional[List[Optional[datetime]]] = None
+    not_in: Optional[List[Optional[datetime]]] = None
     gt: Optional[datetime] = None
     gte: Optional[datetime] = None
     lt: Optional[datetime] = None
