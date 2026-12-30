@@ -38,6 +38,7 @@ export namespace An5 {
   export type OrderCreateInput = OrderTypes.OrderCreateInput;
   export type OrderUpdateInput = OrderTypes.OrderUpdateInput;
   export type OrderOrderByInput = OrderTypes.OrderOrderByInput;
+  export type OrderOrderByWithAggregationInput = OrderTypes.OrderOrderByWithAggregationInput;
   export type OrderFindManyArgs = OrderTypes.OrderFindManyArgs;
   export type OrderFindFirstArgs = OrderTypes.OrderFindFirstArgs;
   export type OrderFindUniqueArgs = OrderTypes.OrderFindUniqueArgs;
@@ -61,6 +62,7 @@ export namespace An5 {
   export type UserCreateInput = UserTypes.UserCreateInput;
   export type UserUpdateInput = UserTypes.UserUpdateInput;
   export type UserOrderByInput = UserTypes.UserOrderByInput;
+  export type UserOrderByWithAggregationInput = UserTypes.UserOrderByWithAggregationInput;
   export type UserFindManyArgs = UserTypes.UserFindManyArgs;
   export type UserFindFirstArgs = UserTypes.UserFindFirstArgs;
   export type UserFindUniqueArgs = UserTypes.UserFindUniqueArgs;

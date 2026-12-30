@@ -212,12 +212,26 @@ class OrderAggregateHavingInput:
     _max: Optional[Dict[str, Any]] = None
 
 @dataclass
+class OrderOrderByWithAggregationInput:
+    """Type-safe ORDER BY for Order.group_by() supporting grouped fields and aggregates."""
+    id: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    user_id: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    total: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    status: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    created_at: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    _count: Optional[Union[str, SortOrderInput, Dict[str, Union[str, SortOrderInput]]]] = None
+    _sum: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+    _avg: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+    _min: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+    _max: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+
+@dataclass
 class OrderGroupByArgs:
     """ORM-style args for Order.group_by()."""
     by: Union[str, List[str]]
     where: Optional[OrderWhereInput] = None
     having: Optional[OrderAggregateHavingInput] = None
-    order_by: Optional[Union[OrderOrderByInput, List[OrderOrderByInput], Dict[str, Any], List[Dict[str, Any]]]] = None
+    order_by: Optional[Union[OrderOrderByWithAggregationInput, OrderOrderByInput, List[Union[OrderOrderByWithAggregationInput, OrderOrderByInput]], Dict[str, Any], List[Dict[str, Any]]]] = None
     skip: int = 0
     take: Optional[int] = None
     _count: Optional[Union[bool, str, List[str], Dict[str, bool]]] = None
@@ -365,12 +379,28 @@ class UserAggregateHavingInput:
     _max: Optional[Dict[str, Any]] = None
 
 @dataclass
+class UserOrderByWithAggregationInput:
+    """Type-safe ORDER BY for User.group_by() supporting grouped fields and aggregates."""
+    id: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    email: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    name: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    is_active: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    score: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    embedding: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    created_at: Optional[Union[str, SortOrderInput, Dict[str, Any]]] = None
+    _count: Optional[Union[str, SortOrderInput, Dict[str, Union[str, SortOrderInput]]]] = None
+    _sum: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+    _avg: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+    _min: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+    _max: Optional[Dict[str, Union[str, SortOrderInput]]] = None
+
+@dataclass
 class UserGroupByArgs:
     """ORM-style args for User.group_by()."""
     by: Union[str, List[str]]
     where: Optional[UserWhereInput] = None
     having: Optional[UserAggregateHavingInput] = None
-    order_by: Optional[Union[UserOrderByInput, List[UserOrderByInput], Dict[str, Any], List[Dict[str, Any]]]] = None
+    order_by: Optional[Union[UserOrderByWithAggregationInput, UserOrderByInput, List[Union[UserOrderByWithAggregationInput, UserOrderByInput]], Dict[str, Any], List[Dict[str, Any]]]] = None
     skip: int = 0
     take: Optional[int] = None
     _count: Optional[Union[bool, str, List[str], Dict[str, bool]]] = None
