@@ -20,6 +20,10 @@ export namespace An5 {
   export type DateTimeNullableFilter = { equals?: Date | string | null; in?: ((Date | string) | null)[]; notIn?: ((Date | string) | null)[]; lt?: Date | string; lte?: Date | string; gt?: Date | string; gte?: Date | string; not?: Date | string | DateTimeNullableFilter | null; };
   export type TransactionIsolationLevel = 'ReadUncommitted' | 'ReadCommitted' | 'RepeatableRead' | 'Serializable' | 'Snapshot';
   export type TransactionOptions = { isolationLevel?: TransactionIsolationLevel; timeout?: number; };
+  export type An5MiddlewareParams = { model?: string; action: string; args: any; run: (args?: any) => Promise<any>; };
+  export type An5Middleware = (params: An5MiddlewareParams) => Promise<any>;
+  export type An5QueryEvent = { timestamp: Date; query: string; params?: Record<string, any>; duration: number; dialect: string; };
+  export type An5ErrorEvent = { timestamp: Date; query: string; params?: Record<string, any>; duration: number; dialect: string; error: Error; message: string; };
 }
 
 export interface TableClient<T, WhereInput = any, _Select = any, Include = any, CreateInput = any, UpdateInput = any, FindManyArgs = any, FindFirstArgs = any, FindUniqueArgs = any, CreateArgs = any, UpdateArgs = any, UpsertArgs = any, DeleteArgs = any, AggregateArgs = any, GroupByArgs = any, CreateManyArgs = { data: CreateInput[]; skipDuplicates?: boolean; }, CreateManyAndReturnArgs = { data: CreateInput[]; skipDuplicates?: boolean; include?: Include; select?: _Select; omit?: any; }, UpdateManyArgs = { where?: WhereInput; data: UpdateInput; }, UpdateManyAndReturnArgs = { where?: WhereInput; data: UpdateInput; include?: Include; select?: _Select; omit?: any; }> {

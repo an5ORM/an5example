@@ -23,6 +23,10 @@ export namespace An5 {
   export type FloatFieldUpdateOperationsInput = BaseAn5.FloatFieldUpdateOperationsInput;
   export type TransactionIsolationLevel = BaseAn5.TransactionIsolationLevel;
   export type TransactionOptions = BaseAn5.TransactionOptions;
+  export type An5MiddlewareParams = BaseAn5.An5MiddlewareParams;
+  export type An5Middleware = BaseAn5.An5Middleware;
+  export type An5QueryEvent = BaseAn5.An5QueryEvent;
+  export type An5ErrorEvent = BaseAn5.An5ErrorEvent;
   export const An5ClientKnownRequestError = BaseAn5.An5ClientKnownRequestError;
   export type Order = OrderTypes.Order;
   export type OrderWhereInput = OrderTypes.OrderWhereInput;
@@ -75,6 +79,16 @@ export namespace An5 {
 export class An5Client {
   $connect(): Promise<void> { return Promise.resolve(); }
   $disconnect(): Promise<void> { return Promise.resolve(); }
+  $on(event: 'query', callback: (event: An5.An5QueryEvent) => void): this;
+  $on(event: 'error', callback: (event: An5.An5ErrorEvent) => void): this;
+  $on(event: 'warn' | 'info' | (string & {}), callback: (...args: any[]) => void): this;
+  $on(_event: string, _callback: (...args: any[]) => void): this { return this; }
+  $off(event: 'query', callback: (event: An5.An5QueryEvent) => void): this;
+  $off(event: 'error', callback: (event: An5.An5ErrorEvent) => void): this;
+  $off(event: 'warn' | 'info' | (string & {}), callback: (...args: any[]) => void): this;
+  $off(_event: string, _callback: (...args: any[]) => void): this { return this; }
+  $emit(_event: string, ..._args: any[]): void {}
+  $use(_middleware: An5.An5Middleware): this { return this; }
   $transaction<R>(fn: (tx: An5Client) => Promise<R>, options?: An5.TransactionOptions): Promise<R>;
   $transaction<R>(list: Promise<R>[], options?: An5.TransactionOptions): Promise<R[]>;
   $transaction(fn: any, _options?: any): Promise<any> { return typeof fn === 'function' ? fn(this) : Promise.all(fn); }

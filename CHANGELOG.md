@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Regenerated TypeScript & Python example clients with `$use`/`$on`/`$off` and `use`/`on`/`off` middleware/event hooks (`generated/typescript/{base,index}.ts`, `generated/python/an5_client.py`)**: Regenerated example clients from `@an5/orm` to expose TypeScript `An5.An5Middleware`/`An5QueryEvent`/`An5ErrorEvent` types and `An5Client.$use/$on/$off/$emit` plus Python `An5Client.use/on/off/emit`.
 - **Regenerated TypeScript & Python example clients with nested relation write typing (`generated/typescript/{Order,User}.ts`, `generated/python/an5_orm_types.py`)**: Regenerated example client types from `@an5/orm` to expose `connectOrCreate`, `deleteMany`, `updateMany`, boolean `disconnect`/`delete` types on TypeScript relation inputs, and optional relation write fields on Python `CreateInput`/`UpdateInput` dataclasses.
 - **Regenerated TypeScript & Python example clients with `createManyAndReturn` / `updateManyAndReturn` args (`generated/typescript/`, `generated/python/{an5_orm_types.py,__init__.py}`)**: Regenerated example client types from `@an5/orm` to expose `createManyAndReturn`, `updateManyAndReturn`, `<Model>CreateManyAndReturnArgs`, and `<Model>UpdateManyAndReturnArgs`.
 - **Regenerated TypeScript & Python example clients with `cursor` pagination args (`generated/typescript/`, `generated/python/an5_orm_types.py`)**: Regenerated example client types from `@an5/orm` to expose `cursor` (and `skip` on `FindFirstArgs`).

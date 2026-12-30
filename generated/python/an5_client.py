@@ -83,6 +83,21 @@ class An5Client:
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
         self.close()
 
+    def use(self, middleware: Callable[[Dict[str, Any]], Any]) -> 'An5Client':
+        self.adapter.use(middleware)
+        return self
+
+    def on(self, event: str, callback: Callable[..., Any]) -> 'An5Client':
+        self.adapter.on(event, callback)
+        return self
+
+    def off(self, event: str, callback: Callable[..., Any]) -> 'An5Client':
+        self.adapter.off(event, callback)
+        return self
+
+    def emit(self, event: str, *args: Any) -> None:
+        self.adapter.emit(event, *args)
+
     def query_raw(self, sql: str, *params) -> List[Dict]:
         return self.adapter.query_raw(sql, *params)
 
